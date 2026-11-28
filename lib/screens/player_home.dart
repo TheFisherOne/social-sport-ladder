@@ -16,6 +16,7 @@ import '../Utilities/helper_icon.dart';
 import '../Utilities/location.dart';
 import '../Utilities/location_button.dart';
 import '../Utilities/misc.dart';
+import '../Utilities/person_outline_icon.dart';
 import '../Utilities/player_image.dart';
 import '../constants/constants.dart';
 // import '../sports/score_tennis_rg.dart';
@@ -655,7 +656,7 @@ class _PlayerHomeState extends State<PlayerHome> {
     int rank = player.get('Rank');
     // print('buildPlayerLine: $row ${player.id} crt:${plAssignment!.snapshot.id} away: ${plAssignment!.markedAway}');
 
-    Icon icon;
+    Widget icon;
     double iconSize = appFontSize * 1.4;
     if (row == _checkInProgress) {
       icon = Icon(Icons.refresh, color: Colors.green, size: iconSize);
@@ -666,7 +667,7 @@ class _PlayerHomeState extends State<PlayerHome> {
             activeLadderDoc!.get('NumberFromWaitList'))) {
       icon = Icon(Icons.horizontal_rule, color: Colors.black, size: iconSize);
     } else {
-      icon = Icon(Icons.person_outline, color: Colors.black, size: iconSize);
+      icon = PersonOutlineIcon(color: Colors.black, size: iconSize);
     }
 
     bool isFrozen = false;
