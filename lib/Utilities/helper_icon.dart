@@ -282,7 +282,7 @@ class _HelperFunctionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool courtAssignmentsOkForFinalize = okForFinalize();
-    print('adminFunctionInProgress: $adminFunctionInProgress courtAssignmentsOkForFinalize: $courtAssignmentsOkForFinalize');
+    // print('adminFunctionInProgress: $adminFunctionInProgress courtAssignmentsOkForFinalize: $courtAssignmentsOkForFinalize');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
