@@ -423,6 +423,51 @@ void main() {
     expect(result[12].newRank, 13, reason: 'newRank should not change 13 as is bottom player');
   });
 
+  for (final round in [1, 2]) {
+    test('present ineligible waitlist players keep valid ranks in round $round', () async {
+      testFirestore = FakeFirebaseFirestore();
+      firestore = testFirestore;
+      await initActiveLadderDoc(testFirestore, overrides: {
+        'CurrentRound': round,
+        'NumberFromWaitList': 0,
+      });
+      final collection = testFirestore
+          .collection('Ladder')
+          .doc('Ladder 500')
+          .collection('Players');
+
+      int courtPosition = 0;
+      for (int rank = 1; rank <= 11; rank++) {
+        final player = createPlayer(rank);
+        if (rank <= 2) {
+          player['WaitListRank'] = rank;
+          player['StartingOrder'] = 0;
+        } else if (rank == 5) {
+          player['Present'] = false;
+          player['StartingOrder'] = 0;
+        } else {
+          player['StartingOrder'] = courtPosition % 4 + 1;
+          player['TotalScore'] = rank == 8 ? 100 : 10;
+          courtPosition++;
+        }
+        await collection.doc('test${rank.toString().padLeft(2, '0')}@gmail.com').set(player);
+      }
+
+      final result = sportTennisRGDetermineMovement((await collection.get()).docs, '')!;
+      expect(result[0].newRank, 1);
+      expect(result[1].newRank, 2);
+      expect(result[0].afterWinLose, 1);
+      expect(result[1].afterWinLose, 2);
+      expect(result.map((player) => player.newRank).toSet(),
+          equals(Set<int>.from(Iterable<int>.generate(11, (i) => i + 1))));
+      expect(result[7].newRank, lessThan(result[7].rank),
+          reason: 'The lower court winner still moves up');
+      if (round == 2) {
+        expect(result[4].newRank, 5, reason: 'Absent players stay in place');
+      }
+    });
+  }
+
   test('courtNumber bug: unassigned waitlist player must not be given a court', () async {
     // Regression test: a player with WaitListRank > NumberFromWaitList who is
     // also marked unassigned was incorrectly assigned courtNumber=1 because the
@@ -470,6 +515,7 @@ void main() {
     expect(result[4].courtNumber, 0, reason: 'player 5 should be on court 0');
     // Player 6 is the unassigned waitlist player: must NOT get courtNumber=1.
     expect(result[5].courtNumber, -1, reason: 'unassigned waitlist player must be -1, not 1');
+    expect(result[5].newRank, 6, reason: 'unassigned players stay in their rank');
     // Player 7 not present.
     expect(result[6].courtNumber, -1, reason: 'absent player must be -1');
   });
@@ -922,6 +968,44 @@ void main() {
     // For example, if players 1-4 are on Court 1 (C1) and 5-8 on Court 2 (C2)
     // expect(result![3].newRank, 5, reason: 'Loser on court 1 moves down'); // Player 4 (rank 4) -> 5
     // expect(result![4].newRank, 4, reason: 'Winner on court 2 moves up');  // Player 5 (rank 5) -> 4
+  });
+
+  test(
+      'rounds after the first keep absent players in place but move present players',
+      () async {
+    testFirestore = FakeFirebaseFirestore();
+    firestore = testFirestore;
+    await initActiveLadderDoc(testFirestore, overrides: {'CurrentRound': 2});
+    final DocumentReference ladderRef =
+        testFirestore.collection('Ladder').doc('Ladder 500');
+    final CollectionReference<Map<String, dynamic>> collection =
+        ladderRef.collection('Players');
+
+    for (int rank = 1; rank <= 9; rank++) {
+      final Map<String, dynamic> player = createPlayer(rank);
+      if (rank == 3) player['Present'] = false;
+      await collection
+          .doc('test${rank.toString().padLeft(2, '0')}@gmail.com')
+          .set(player);
+    }
+
+    QuerySnapshot querySnapshot = await collection.get();
+    await prepareForScoreEntry(activeLadderDoc!, querySnapshot.docs);
+    await collection.doc('test01@gmail.com').update({'TotalScore': 10});
+    await collection.doc('test02@gmail.com').update({'TotalScore': 10});
+    await collection.doc('test04@gmail.com').update({'TotalScore': 10});
+    await collection.doc('test06@gmail.com').update({'TotalScore': 100});
+
+    querySnapshot = await collection.get();
+    final List<PlayerList> result =
+        sportTennisRGDetermineMovement(querySnapshot.docs, '')!;
+
+    expect(result.singleWhere((player) => player.rank == 3).newRank, 3,
+        reason: 'Absent players keep their rank after round one');
+    expect(result.singleWhere((player) => player.rank == 5).newRank, 6,
+        reason: 'The losing player from the higher court moves down');
+    expect(result.singleWhere((player) => player.rank == 6).newRank, 5,
+        reason: 'The winning player from the lower court moves up');
   });
 
   test('sportTennisRGDetermineMovement - Multiple Away Players Interspersed 2 courts 12 players #1', () async {

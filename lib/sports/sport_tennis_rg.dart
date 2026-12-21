@@ -245,6 +245,7 @@ List<PlayerList>? sportTennisRGDetermineMovement(
   List<PlayerList> notPresentList = List.empty(growable: true);
   List<PlayerList> presentList = List.empty(growable: true);
   List<List<PlayerList>> courtAssignments = List.empty(growable: true);
+  final int currentRound = numToInt(activeLadderDoc!.get('CurrentRound'), 1);
   int currentCourt = -1;
   int lastStartingOrder = 99;
 
@@ -279,7 +280,7 @@ List<PlayerList>? sportTennisRGDetermineMovement(
           activeLadderDoc!.get('NumberFromWaitList')) {
         startingList[i].newRank = startingList[i].rank;
         notPresentList.add(startingList[i]);
-      } else if (startingList[i].unassigned) {
+      } else if (startingList[i].unassigned || currentRound != 1) {
         // if we could not assign them then they also do not move
         startingList[i].newRank = startingList[i].rank;
         notPresentList.add(startingList[i]);
@@ -299,17 +300,26 @@ List<PlayerList>? sportTennisRGDetermineMovement(
   // for (int p=0; p<startingList.length; p++){
   //   print('X0 $p ${startingList[p].snapshot.get('Name')} ${startingList[p].startingRank}  ${startingList[p].newRank}');
   // }
-  List<PlayerList> afterDownOne = List.empty(growable: true);
-  for (int i = 0; i < players.length; i++) {
-    if ((notPresentList.isNotEmpty && ((i + 1) == notPresentList[0].newRank)) ||
-        (presentList.isEmpty)) {
-      afterDownOne.add(notPresentList.removeAt(0));
-    } else {
-      afterDownOne.add(presentList.removeAt(0));
+  List<PlayerList> afterDownOne;
+  if (currentRound != 1) {
+    afterDownOne = startingList.toList();
+    for (int i = 0; i < players.length; i++) {
+      afterDownOne[i].currentRank = i + 1;
+      afterDownOne[i].afterDownOne = i + 1;
     }
-    afterDownOne.last.currentRank = i + 1;
-    afterDownOne.last.afterDownOne = i + 1;
-    // print('i:$i P: ${afterDownOne.last.present.toString().padRight(5)} R:${afterDownOne.last.rank} current: ${afterDownOne.last.currentRank}');
+  } else {
+    afterDownOne = List.empty(growable: true);
+    for (int i = 0; i < players.length; i++) {
+      if ((notPresentList.isNotEmpty &&
+              ((i + 1) == notPresentList[0].newRank)) ||
+          (presentList.isEmpty)) {
+        afterDownOne.add(notPresentList.removeAt(0));
+      } else {
+        afterDownOne.add(presentList.removeAt(0));
+      }
+      afterDownOne.last.currentRank = i + 1;
+      afterDownOne.last.afterDownOne = i + 1;
+    }
   }
   // for (int p=0; p<startingList.length; p++){
   //   print('X1 $p ${startingList[p].snapshot.get('Name')} ${startingList[p].startingRank}  ${startingList[p].afterDownOne}');
@@ -318,7 +328,8 @@ List<PlayerList>? sportTennisRGDetermineMovement(
   // (unless they were on the waiting list and not allowed to play)
   List<PlayerList> afterDownTwo;
 
-  if (getSportDescriptorInt('MoveDownIfAwayWithoutNotice') == 1) {
+  if (currentRound != 1 ||
+      getSportDescriptorInt('MoveDownIfAwayWithoutNotice') == 1) {
     afterDownTwo = afterDownOne;
     List<PlayerList> startingList2 = afterDownOne.toList();
     for (int i = 0; i < players.length; i++) {
@@ -401,7 +412,8 @@ List<PlayerList>? sportTennisRGDetermineMovement(
   List<PlayerList> afterScores = List.empty(growable: true);
   for (int i = 0; i < afterDownTwo.length; i++) {
     var pl = afterDownTwo[i];
-    if (!pl.present || pl.unassigned) {
+    // Present players who were not assigned a court keep their position too.
+    if (pl.courtNumber < 0) {
       afterScores.add(pl);
     } else {
       if (afterScoresTmp.isNotEmpty ) {
@@ -424,7 +436,7 @@ List<PlayerList>? sportTennisRGDetermineMovement(
   for (int i = 0; i < afterScores.length; i++) {
     var pl = afterScores[i];
     // print('i:$i pl: ${pl.rank} ${pl.snapshot.id}');
-    if (pl.present) {
+    if (pl.courtNumber >= 0) {
       if (pl.courtNumber != lastCourtNumber) {
         if (lastWinner >= 0) {
           // exchange this winner with the loser from the higher court

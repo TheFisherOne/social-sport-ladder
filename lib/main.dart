@@ -79,15 +79,19 @@ void main() async {
   changeLoadingMessage('Initializing App as Google Firebase');
 
     try {
-      await Firebase.initializeApp(options: FirebaseOptions(
-        apiKey: xorString(encodedApiKey, keyString),
-        authDomain: xorString(encodedAuthDomain, keyString),
-        appId: xorString(encodedAppId, keyString),
-        messagingSenderId: xorString(encodedMessagingSenderId, keyString),
-        projectId: xorString(encodedProjectId, keyString),
-        storageBucket: xorString(encodedStorageBucket, keyString),
-        measurementId: xorString(encodedMeasurementId, keyString),
-      ),);
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        await Firebase.initializeApp();
+      } else {
+        await Firebase.initializeApp(options: FirebaseOptions(
+          apiKey: xorString(encodedApiKey, keyString),
+          authDomain: xorString(encodedAuthDomain, keyString),
+          appId: xorString(encodedAppId, keyString),
+          messagingSenderId: xorString(encodedMessagingSenderId, keyString),
+          projectId: xorString(encodedProjectId, keyString),
+          storageBucket: xorString(encodedStorageBucket, keyString),
+          measurementId: xorString(encodedMeasurementId, keyString),
+        ),);
+      }
     } on FirebaseException catch (e) {
       // Safely swallow the error if the native side already initialized [DEFAULT]
       if (e.code == 'duplicate-app') {
