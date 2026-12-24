@@ -9,7 +9,7 @@ bool enableImages = false;
 bool useServerFunctions = true;
 
 const String fireStoreCollectionName = "social-sport-ladder";
-const int softwareVersion = 191;
+const int softwareVersion = 193;
 
 //colors
 Color surfaceColor = Colors.grey.shade300;

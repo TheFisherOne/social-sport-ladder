@@ -31,6 +31,7 @@ Future<void> _openPlayStore(BuildContext context) async {
 
 Widget reloadHtml(BuildContext context, double reqSoftwareVersion) {
   final ThemeData theme = Theme.of(context);
+  final bool isIos = defaultTargetPlatform == TargetPlatform.iOS;
 
   return Center(
     child: ConstrainedBox(
@@ -63,7 +64,9 @@ Widget reloadHtml(BuildContext context, double reqSoftwareVersion) {
               ),
               const SizedBox(height: 10),
               Text(
-                'This version is no longer supported. Please update the Android app to continue.',
+                isIos
+                    ? 'This version is no longer supported. Please open TestFlight and update the app to continue.'
+                    : 'This version is no longer supported. Please update the Android app to continue.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.black87,
@@ -106,25 +109,27 @@ Widget reloadHtml(BuildContext context, double reqSoftwareVersion) {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _openPlayStore(context),
-                  icon: const Icon(Icons.open_in_new_rounded),
-                  label: const Text('Open Google Play'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              if (!isIos) ...[
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openPlayStore(context),
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: const Text('Open Google Play'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'If you are on a beta track, the Play Store listing will start working once the app is published there.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
-              ),
+                const SizedBox(height: 10),
+                Text(
+                  'If you are on a beta track, the Play Store listing will start working once the app is published there.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+                ),
+              ],
             ],
           ),
         ),
